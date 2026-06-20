@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For dd4</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r121/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.topology.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Cairo:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --bg-color: #020205;
+        --glow-blue: #0044ff;
+        --dark-blue: #030714;
+      }
+
+      body {
+        margin: 0;
+        background-color: var(--bg-color);
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-family: 'JetBrains Mono', monospace;
+        overflow: hidden;
+        position: relative;
+      }
+
+      #vanta-bg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+        opacity: 0;
+        transition: opacity 1s;
+        pointer-events: none;
+      }
+
+      header {
+        position: absolute;
+        top: 20px;
+        width: 100%;
+        padding: 0 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        z-index: 9999;
+      }
+
+      .nav-left {
+        display: flex;
+        gap: 8px;
+      }
+
+      .btn {
+        background: #030714;
+        border: 1px solid var(--glow-blue);
+        color: #fff;
+        padding: 8px 10px;
+        font-size: 11px;
+        cursor: pointer;
+        font-family: 'JetBrains Mono', monospace;
+      }
+
+      .glow-dot {
+        width: 18px;
+        height: 18px;
+        background-color: #0022aa;
+        border: 2px solid var(--glow-blue);
+        border-radius: 50%;
+        cursor: pointer;
+        box-shadow: 0 0 12px var(--glow-blue);
+      }
+
+      .container {
+        text-align: center;
+        width: 100%;
+        max-width: 450px;
+        padding: 20px;
+        z-index: 10;
+      }
+
+      .start-btn {
+        background: var(--dark-blue);
+        color: #fff;
+        border: 1.5px solid var(--glow-blue);
+        padding: 16px 0;
+        width: 260px;
+        font-weight: 700;
+        text-transform: uppercase;
+        cursor: pointer;
+        font-family: 'JetBrains Mono', monospace;
+      }
+
+      .text-box {
+        display: none;
+        font-family: 'Cairo', sans-serif;
+        font-size: 1.15rem;
+        color: #fff;
+        text-shadow: 0 0 10px var(--glow-blue);
+        direction: rtl;
+      }
+
+      .lyrics-viewport {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(2, 2, 5, 0.94);
+        backdrop-filter: blur(15px);
+        z-index: 500;
+        display: none;
+        justify-content: center;
+        align-items: center;
+        direction: ltr;
+      }
+
+      .lyrics-container {
+        width: 90%;
+        max-width: 500px;
+        height: 70vh;
+        overflow-y: scroll;
+        padding-top: 35vh;
+        padding-bottom: 35vh;
+        scrollbar-width: none;
+      }
+
+      .lyric-line {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.4rem;
+        color: rgba(255, 255, 255, 0.2);
+        margin: 25px 0;
+        transition: all 0.2s;
+      }
+
+      .active {
+        color: #ffffff;
+        text-shadow: 0 0 15px var(--glow-blue);
+        transform: scale(1.08);
+      }
+
+      .vibe-wrapper {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 9999;
+        display: none;
+        pointer-events: none;
+      }
+
+      .gif {
+        position: absolute;
+        width: 140px;
+        border-radius: 8px;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      .heart-viewport {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: none;
+        justify-content: center;
+        align-items: center;
+        perspective: 1000px;
+        z-index: 5;
+      }
+
+      .heart-3d {
+        position: relative;
+        transform-style: preserve-3d;
+        animation: rotate 15s linear infinite;
+      }
+
+      @keyframes rotate {
+        0% {
+          transform: rotateY(0deg);
+        }
+
+        100% {
+          transform: rotateY(360deg);
+        }
+      }
+
+      .love-word {
+        position: absolute;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        text-shadow: 0 0 10px var(--glow-blue);
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="vanta-bg"></div>
+    <audio id="bgMusic" loop>
+      <source src="Mascara.mp3" type="audio/mpeg">
+    </audio>
+    <header>
+      <div class="nav-left">
+        <button class="btn" id="audioBtn">AUDIO: OFF</button>
+        <button class="btn hidden" id="lyricsBtn">LYRICS</button>
+        <button class="btn hidden" id="vibeBtn">VIBE</button>
+      </div>
+      <div class="glow-dot" id="secretDot"></div>
+    </header>
+    <div class="container" id="mainContainer">
+      <button class="start-btn" id="startBtn">dd4</button>
+      <div class="text-box" id="textBox">
+        <span id="typedText"></span>
+      </div>
+    </div>
+    <div class="lyrics-viewport" id="lyricsWrapper">
+      <div class="lyrics-container" id="lyricsContainer"></div>
+    </div>
+    <div class="vibe-wrapper" id="vibeWrapper">
+      <img class="gif" src="c216f53c3055d67d1addff463174e906.gif" style="top:15%;left:6%">
+      <img class="gif" src="0c612e890b53f2eacb574b46bb3fa7d5.gif" style="top:52%;right:6%">
+      <img class="gif" src="935efd1a6152cf1f0678f5c8b882a2e3.gif" style="bottom:12%;left:8%">
+    </div>
+    <div class="heart-viewport" id="heartScreen">
+      <div class="heart-3d" id="heart3D"></div>
+    </div>
+    <script>
+      const music = document.getElementById('bgMusic');
+      const lyricsData = [{
+        t: 0.0,
+        l: "~ Inizio Strumentale ~"
+      }, {
+        t: 43.5,
+        l: "I feel soon..."
+      }, {
+        t: 51.0,
+        l: "I will sink..."
+      }, {
+        t: 58.0,
+        l: "...into you"
+      }, {
+        t: 65.0,
+        l: "What do you think?"
+      }, {
+        t: 73.0,
+        l: "Is there still blood..."
+      }, {
+        t: 80.0,
+        l: "...in your hair?"
+      }, {
+        t: 87.0,
+        l: "I've got the bruise..."
+      }, {
+        t: 93.5,
+        l: "...of the year"
+      }, {
+        t: 100.0,
+        l: "But there's something about us"
+      }, {
+        t: 106.8,
+        l: "Long shaded..."
+      }, {
+        t: 113.5,
+        l: "I'm all about us"
+      }, {
+        t: 120.0,
+        l: "Shade to night"
+      }, {
+        t: 128.5,
+        l: "I hate..."
+      }, {
+        t: 133.2,
+        l: "...your tattoos"
+      }, {
+        t: 140.0,
+        l: "You have weak wrists"
+      }, {
+        t: 146.5,
+        l: "But I'll keep you"
+      }, {
+        t: 153.2,
+        l: "Cause there's something about us"
+      }, {
+        t: 160.0,
+        l: "Long shaded..."
+      }, {
+        t: 166.5,
+        l: "I'm all about us"
+      }, {
+        t: 173.2,
+        l: "Shade to night"
+      }, {
+        t: 182.0,
+        l: "Well, it's too bad"
+      }, {
+        t: 188.5,
+        l: "It's too bad"
+      }, {
+        t: 195.2,
+        l: "It's too bad..."
+      }, {
+        t: 198.8,
+        l: "...you're married..."
+      }, {
+        t: 203.5,
+        l: "...to me"
+      }, {
+        t: 210.0,
+        l: "~ Finale Strumentale ~"
+      }];
+      const container = document.getElementById('lyricsContainer');
+      lyricsData.forEach((d, i) => {
+        const line = document.createElement('div');
+        line.className = 'lyric-line';
+        line.id = `l-${i}`;
+        line.textContent = d.l;
+        container.appendChild(line);
+      });
+      music.addEventListener('timeupdate', () => {
+        lyricsData.forEach((d, i) => {
+          const el = document.getElementById(`l-${i}`);
+          if (music.currentTime >= d.t) {
+            document.querySelectorAll('.lyric-line').forEach(e => e.classList.remove('active'));
+            el.classList.add('active');
+            container.scrollTo({
+              top: el.offsetTop - 200,
+              behavior: 'smooth'
+            });
+          }
+        });
+      });
+      document.getElementById('audioBtn').onclick = () => {
+        music.paused ? music.play() : music.pause();
+        document.getElementById('audioBtn').textContent = music.paused ? "AUDIO: OFF" : "AUDIO: ON";
+        document.getElementById('lyricsBtn').classList.remove('hidden');
+        document.getElementById('vibeBtn').classList.remove('hidden');
+      };
+      document.getElementById('lyricsBtn').onclick = () => document.getElementById('lyricsWrapper').style.display = (document.getElementById('lyricsWrapper').style.display === 'flex' ? 'none' : 'flex');
+      document.getElementById('vibeBtn').onclick = () => document.getElementById('vibeWrapper').style.display = (document.getElementById('vibeWrapper').style.display === 'block' ? 'none' : 'block');
+      document.getElementById('startBtn').onclick = function() {
+        this.classList.add('hidden');
+        document.getElementById('textBox').style.display = 'block';
+        let m = "أهلاً dd4، أنا عارف إن دي المرة الألف اللي بتقوليلي فيها إن الأحسن نفضل أصحاب، بس أنا هفضل أقولك إني بحبك، وإنك عجباني، وإنك إنسانة جميلة جداً. بحبك dd4، باي باي.";
+        let i = 0;
+        let interval = setInterval(() => {
+          document.getElementById('typedText').textContent += m[i++];
+          if (i >= m.length) clearInterval(interval);
+        }, 60);
+      };
+      document.getElementById('secretDot').onclick = () => {
+        document.getElementById('mainContainer').style.display = 'none';
+        document.getElementById('heartScreen').style.display = 'flex';
+        document.getElementById('vanta-bg').style.opacity = '1';
+        VANTA.TOPOLOGY({
+          el: "#vanta-bg",
+          color: 0x0033cc,
+          backgroundColor: 0x020205
+        });
+        const heart3D = document.getElementById('heart3D');
+        for (let i = 0; i < 80; i++) {
+          let t = (i / 80) * Math.PI * 2;
+          let x = 16 * Math.pow(Math.sin(t), 3);
+          let y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+          let z = Math.cos(t) * 10;
+          let w = document.createElement('div');
+          w.className = 'love-word';
+          w.textContent = 'dd4';
+          w.style.transform = `translate3d(${x*15}px, ${y*-15}px, ${z*5}px)`;
+          heart3D.appendChild(w);
+        }
+      };
+    </script>
+  </body>
+</html>
